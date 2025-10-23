@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>客户仪表盘</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <style>
+        body { display: flex; min-height: 100vh; background-color: #f8f9fa; }
+        #sidebar { width: 250px; background: #212529; transition: all 0.3s; }
+        #sidebar .nav-link { color: #adb5bd; font-size: 1.1rem; margin: 0.25rem 1rem; border-radius: 0.375rem; }
+        #sidebar .nav-link i { margin-right: 0.75rem; }
+        #sidebar .nav-link.active, #sidebar .nav-link:hover { background-color: #0d6efd; color: white; }
+        #sidebar-footer { border-top: 1px solid #495057; padding: 1rem; color: #adb5bd; }
+        #content { flex-grow: 1; padding: 2rem; overflow-y: auto; height: 100vh; }
+        .page-content { display: none; }
+        .page-content.active { display: block; }
+        /* 卡片图片 - 自然高度 */
+        .card-img-top { width: 100%; height: auto; object-fit: contain; } /* 确保图片完整显示 */
+    </style>
+</head>
+<body>
+
+<div id="sidebar" class="d-flex flex-column flex-shrink-0 text-white">
+    <a href="/index.html" class="d-block px-3 link-light text-decoration-none"> <i class="bi bi-car-front-fill fs-4 me-2"></i> <span class="fs-5">租车系统</span> </a>
+    <hr>
+    <ul class="nav nav-pills flex-column mb-auto">
+        <li class="nav-item"><a href="#rent" class="nav-link active" data-page="page-rent"><i class="bi bi-key-fill"></i> 租车</a></li>
+        <li class="nav-item"><a href="#status" class="nav-link" data-page="page-status"><i class="bi bi-clipboard2-check-fill"></i> 我的租车状态</a></li>
+        <li class="nav-item"><a href="#history" class="nav-link" data-page="page-history"><i class="bi bi-clock-history"></i> 租车历史</a></li>
+        <li class="nav-item"><a href="#profile" class="nav-link" data-page="page-profile"><i class="bi bi-person-fill"></i> 用户资料</a></li>
+        <li class="nav-item"><a href="#settings" class="nav-link" data-page="page-settings"><i class="bi bi-gear-fill"></i> 设置 (改密码)</a></li>
+    </ul>
+    <hr>
+    <div id="sidebar-footer">
+        <div id="user-info" class="small mb-2">正在加载...</div>
+        <button id="btn-logout" class="btn btn-outline-danger btn-sm w-100"><i class="bi bi-box-arrow-right"></i> 退出登录</button>
+    </div>
+</div>
+
+<div id="content">
+    <div id="result-output" class="alert" style="display: none;" role="alert"></div>
+    <div id="page-rent" class="page-content active">
+        <h1 class="h3 border-bottom pb-2 mb-3">租车</h1>
+        <div class="mb-3">
+            <label for="category-filter" class="form-label">按车辆类别筛选：</label>
+            <select class="form-select" id="category-filter" style="width: 250px;"> <option value="all">所有可用车辆</option> <option value="经济型">经济型</option> <option value="SUV">SUV</option> <option value="豪华型">豪华型</option> <option value="中型轿车">中型轿车</option> <option value="MPV">MPV</option> </select>
+        </div>
+        <div id="vehicle-list" class="row g-4"></div>
+    </div>
+    <div id="page-status" class="page-content"> <h1 class="h3 border-bottom pb-2 mb-3">我的租车状态</h1> <div id="active-rental-status"></div> </div>
+    <div id="page-history" class="page-content"> <h1 class="h3 border-bottom pb-2 mb-3">租车历史 (已完成)</h1> <div id="history-table-container"></div> </div>
+    <div id="page-profile" class="page-content">
+        <h1 class="h3 border-bottom pb-2 mb-3">用户资料</h1>
+        <div class="card shadow-sm border-0" style="max-width: 600px;"> <div class="card-body p-4"> <form id="profile-form"> <div class="mb-3"> <label class="form-label">用户ID</label> <input type="text" class="form-control" id="profile-id" disabled> </div> <div class="mb-3"> <label class="form-label">用户名</label> <input type="text" class="form-control" id="profile-username" disabled> </div> <div class="mb-3"> <label for="profile-name" class="form-label">真实姓名</label> <input type="text" class="form-control" id="profile-name" required> </div> <div class="mb-3"> <label for="profile-email" class="form-label">邮箱</label> <input type="email" class="form-control" id="profile-email" required> </div> <div class="mb-3"> <label for="profile-phone" class="form-label">电话号码</label> <input type="text" class="form-control" id="profile-phone"> </div> <div class="mb-3"> <label for="profile-license" class="form-label">驾照号码</label> <input type="text" class="form-control" id="profile-license" required> </div> <button type="submit" class="btn btn-primary w-100"> <i class="bi bi-save-fill"></i> 保存更改 </button> </form> </div> </div>
+    </div>
+    <div id="page-settings" class="page-content">
+        <h1 class="h3 border-bottom pb-2 mb-3">设置 (更改密码)</h1>
+        <div class="card shadow-sm border-0" style="max-width: 600px;"> <div class="card-body p-4"> <form id="password-form"> <div class="mb-3"> <label for="old-password" class="form-label">旧密码</label> <input type="password" class="form-control" id="old-password" required> </div> <div class="mb-3"> <label for="new-password" class="form-label">新密码</label> <input type="password" class="form-control" id="new-password" required> </div> <div class="mb-3"> <label for="confirm-password" class="form-label">确认新密码</label> <input type="password" class="form-control" id="confirm-password" required> </div> <button type="submit" class="btn btn-danger w-100"> <i class="bi bi-shield-lock-fill"></i> 确认更改密码 </button> </form> </div> </div>
+    </div>
+</div>
+
+<script>
+    // --- 全局变量和辅助函数 ---
+    const output = document.getElementById('result-output');
+    const userInfo = document.getElementById('user-info');
+    let currentUser = null;
+
+    function showResult(message, isError = false) { output.textContent = message; output.className = isError ? 'alert alert-danger' : 'alert alert-success'; output.style.display = 'block'; window.scrollTo(0, 0); setTimeout(() => { output.style.display = 'none'; }, 3000); }
+    async function handleResponse(response) { const text = await response.text(); if (response.ok) { return text ? JSON.parse(text) : {}; } else { throw (text || "发生未知服务器错误"); } }
+
+    // --- 核心：页面加载与鉴权 ---
+    document.addEventListener('DOMContentLoaded', () => {
+        const userData = localStorage.getItem('currentUser');
+        if (!userData) { alert('请先登录！'); window.location.href = '/login.html'; return; }
+        currentUser = JSON.parse(userData);
+        userInfo.textContent = `欢迎, ${currentUser.fullName}`;
+        document.getElementById('btn-logout').addEventListener('click', () => { localStorage.removeItem('currentUser'); window.location.href = '/login.html'; });
+        setupNavigation();
+        loadRentPage(); loadStatusAndHistoryPage(); loadProfilePage(); bindProfileForm(); bindPasswordForm();
+    });
+
+    // --- 核心：SPA 导航逻辑 ---
+    function setupNavigation() {
+        const navLinks = document.querySelectorAll('#sidebar .nav-link'); const pages = document.querySelectorAll('.page-content');
+        navLinks.forEach(link => { link.addEventListener('click', (e) => { if (link.getAttribute('href') !== '/index.html' && link.getAttribute('href') !== '/admin.html') { e.preventDefault(); } const pageId = link.getAttribute('data-page'); if (!pageId) return; pages.forEach(page => page.classList.toggle('active', page.id === pageId)); navLinks.forEach(nav => nav.classList.remove('active')); link.classList.add('active'); }); });
+    }
+
+    // --- 页面一: "租车" 逻辑 ---
+    function loadRentPage() {
+        const vehicleList = document.getElementById('vehicle-list'); const categoryFilter = document.getElementById('category-filter');
+        const fetchAndRender = (url) => { fetch(url).then(handleResponse).then(renderVehicleCards).catch(error => { vehicleList.innerHTML = `<p class="alert alert-warning">加载车辆失败: ${error}</p>`; }); };
+        categoryFilter.onchange = () => { const category = categoryFilter.value; const url = (category === 'all') ? '/api/vehicles/available' : `/api/vehicles/category/${category}`; fetchAndRender(url); };
+        fetchAndRender('/api/vehicles/available'); // Initial load
+    }
+    function renderVehicleCards(vehicles) {
+        const vehicleList = document.getElementById('vehicle-list'); vehicleList.innerHTML = '';
+        if (vehicles.length === 0) { vehicleList.innerHTML = '<p class="text-muted col-12">该类别下没有可用的车辆。</p>'; return; }
+        vehicles.forEach(v => {
+            const cardHtml = `
+                <div class="col-md-6 col-lg-4">
+                    <div class="card h-100 shadow-sm border-0 d-flex flex-column">
+                        <img src="${v.imageUrl || 'https://via.placeholder.com/400x200.png?text=No+Image'}" class="card-img-top" alt="${v.make} ${v.model}">
+                        <div class="card-body d-flex flex-column">
+                            <h5 class="card-title text-primary">${v.make} ${v.model} (${v.year})</h5>
+                            <div class="card-text"> <p class="mb-1"><i class="bi bi-card-heading"></i> ${v.licensePlate}</p> <p class="mb-1"><i class="bi bi-tags-fill"></i> ${v.category}</p> <h4 class="text-danger my-2"><i class="bi bi-cash-coin"></i> ${v.dailyRate} 元/天</h4> </div>
+                            <button class="btn btn-success mt-auto btn-rent-now" data-vehicle-id="${v.id}"> <i class="bi bi-key-fill"></i> 立即租用 (ID: ${v.id}) </button>
+                        </div>
+                    </div>
+                </div>`;
+            vehicleList.insertAdjacentHTML('beforeend', cardHtml);
+        });
+        document.querySelectorAll('.btn-rent-now').forEach(button => { button.onclick = (e) => rentVehicle(currentUser.id, e.target.dataset.vehicleId); });
+    }
+    function rentVehicle(userId, vehicleId) { if (!confirm(`确认租用车辆 ID: ${vehicleId} 吗？`)) return; fetch(`/api/rentals/rent?userId=${userId}&vehicleId=${vehicleId}`, { method: 'POST' }).then(handleResponse).then(data => { showResult(`租车成功！租赁 ID: ${data.id}`, false); document.getElementById('category-filter').value = 'all'; loadRentPage(); loadStatusAndHistoryPage(); }).catch(error => showResult('租车失败: ' + error, true)); }
+
+    // --- 页面二/三: "状态" 和 "历史" 逻辑 ---
+    function loadStatusAndHistoryPage() {
+        fetch(`/api/rentals/user/${currentUser.id}`).then(handleResponse).then(data => { const activeRental = data.find(r => r.status === 'ACTIVE'); renderActiveStatus(activeRental); const completedRentals = data.filter(r => r.status === 'COMPLETED'); renderHistoryTable(completedRentals); }).catch(error => { document.getElementById('page-status').innerHTML = `<p class="alert alert-danger">加载状态失败: ${error}</p>`; document.getElementById('page-history').innerHTML = `<p class="alert alert-danger">加载历史失败: ${error}</p>`; });
+    }
+    function renderActiveStatus(activeRental) {
+        const container = document.getElementById('active-rental-status');
+        if (activeRental) {
+            container.innerHTML = `<div class="card text-white bg-warning shadow" style="max-width: 600px;"> <div class="card-header"><h5 class="mb-0">您当前有一笔正在进行的租赁</h5></div> <div class="card-body"> <p class="card-text"><strong>车辆:</strong> ${activeRental.vehicle.make} ${activeRental.vehicle.model} (${activeRental.vehicle.licensePlate})</p> <p class="card-text"><strong>租车时间:</strong> ${new Date(activeRental.rentalTime).toLocaleString()}</p> <p class="card-text"><strong>租赁状态:</strong> ${activeRental.status}</p> <button class="btn btn-danger btn-return-now" data-vehicle-id="${activeRental.vehicle.id}"> <i class="bi bi-arrow-return-left"></i> 立即还车 </button> </div> </div>`;
+            container.querySelector('.btn-return-now').onclick = (e) => { if (!confirm("确认归还这辆车吗？")) return; fetch(`/api/rentals/return?vehicleId=${e.target.dataset.vehicleId}`, { method: 'POST' }).then(handleResponse).then(data => { showResult(`还车成功！费用: ${data.totalCost} 元`, false); loadRentPage(); loadStatusAndHistoryPage(); }).catch(error => showResult('还车失败: ' + error, true)); };
+        } else { container.innerHTML = `<p class="text-muted fs-5">您当前没有正在租用的车辆。</p>`; }
+    }
+    function renderHistoryTable(completedRentals) {
+        const container = document.getElementById('history-table-container'); if (completedRentals.length === 0) { container.innerHTML = '<p class="text-muted">没有已完成的租赁历史记录。</p>'; return; }
+        let tableHtml = `<table class="table table-striped table-hover shadow-sm"> <thead class="table-dark"> <tr><th>ID</th><th>车辆信息</th><th>车牌号</th><th>租车时间</th><th>还车时间</th><th>总费用</th></tr></thead><tbody>` + completedRentals.map(r => `<tr> <td>${r.id}</td> <td>${r.vehicle.make} ${r.vehicle.model}</td> <td>${r.vehicle.licensePlate}</td> <td>${new Date(r.rentalTime).toLocaleString()}</td> <td>${new Date(r.returnTime).toLocaleString()}</td> <td><strong>${r.totalCost} 元</strong></td></tr>`).join('') + `</tbody></table>`; container.innerHTML = tableHtml;
+    }
+
+    // --- 页面四: "用户资料" 逻辑 ---
+    function loadProfilePage() { document.getElementById('profile-id').value = currentUser.id; document.getElementById('profile-username').value = currentUser.username; document.getElementById('profile-name').value = currentUser.fullName; document.getElementById('profile-email').value = currentUser.email; document.getElementById('profile-phone').value = currentUser.phoneNumber || ''; document.getElementById('profile-license').value = currentUser.driversLicense; }
+    function bindProfileForm() {
+        document.getElementById('profile-form').onsubmit = (e) => { e.preventDefault(); const requestBody = { fullName: document.getElementById('profile-name').value, email: document.getElementById('profile-email').value, phoneNumber: document.getElementById('profile-phone').value, driversLicense: document.getElementById('profile-license').value }; fetch(`/api/users/${currentUser.id}/profile`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(requestBody) }).then(handleResponse).then(updatedUser => { showResult('资料更新成功！', false); localStorage.setItem('currentUser', JSON.stringify(updatedUser)); currentUser = updatedUser; userInfo.textContent = `欢迎, ${currentUser.fullName}`; }).catch(error => showResult('资料更新失败: ' + error, true)); };
+    }
+
+    // --- 页面五: "设置" 逻辑 ---
+    function bindPasswordForm() {
+        document.getElementById('password-form').onsubmit = (e) => { e.preventDefault(); const oldPassword = document.getElementById('old-password').value; const newPassword = document.getElementById('new-password').value; const confirmPassword = document.getElementById('confirm-password').value; if (newPassword !== confirmPassword) { showResult('新密码两次输入不一致！', true); return; } const requestBody = { oldPassword: oldPassword, newPassword: newPassword }; fetch(`/api/users/${currentUser.id}/change-password`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(requestBody) }).then(handleResponse).then(responseMessage => { showResult('密码更新成功！', false); document.getElementById('password-form').reset(); }).catch(error => showResult('密码更新失败: ' + error, true)); };
+    }
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>管理后台</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { display: flex; min-height: 100vh; background-color: #f8f9fa; }
+        #sidebar { width: 250px; background: #212529; transition: all 0.3s; }
+        #sidebar .nav-link { color: #adb5bd; font-size: 1.1rem; margin: 0.25rem 1rem; border-radius: 0.375rem; }
+        #sidebar .nav-link i { margin-right: 0.75rem; }
+        #sidebar .nav-link.active, #sidebar .nav-link:hover { background-color: #0d6efd; color: white; }
+        #sidebar-footer { border-top: 1px solid #495057; padding: 1rem; color: #adb5bd; }
+        #content { flex-grow: 1; padding: 2rem; overflow-y: auto; height: 100vh; }
+        .page-content { display: none; }
+        .page-content.active { display: block; }
+        .table-responsive-sm { overflow-x: auto; }
+        .stat-card i { font-size: 2.5rem; }
+        .modal-body .list-group-item { font-size: 1.1rem; padding-top: 0.75rem; padding-bottom: 0.75rem; }
+        .modal-body .list-group-item strong { color: #343a40; min-width: 90px; display: inline-block; }
+        .modal-body .list-group-item span { word-break: break-all; }
+        .modal-header.bg-primary { background-color: #0d6efd !important; }
+        .btn-close-white { filter: invert(1) grayscale(100%) brightness(200%); }
+        /* 卡片图片 - 自然高度 */
+        .card-img-top { width: 100%; height: auto; object-fit: contain; } /* 确保图片完整显示 */
+    </style>
+</head>
+<body>
+
+<div id="sidebar" class="d-flex flex-column flex-shrink-0 text-white">
+    <a href="/admin.html" class="d-block px-3 link-light text-decoration-none"> <i class="bi bi-shield-lock-fill fs-4 me-2"></i> <span class="fs-5">管理后台</span> </a>
+    <hr>
+    <ul class="nav nav-pills flex-column mb-auto">
+        <li class="nav-item"> <a href="#dashboard" class="nav-link active" data-page="page-dashboard"> <i class="bi bi-speedometer2"></i> 仪表盘 </a> </li>
+        <li class="nav-item"> <a href="#vehicles" class="nav-link" data-page="page-vehicles"> <i class="bi bi-car-front-fill"></i> 车辆总览 </a> </li>
+        <li class="nav-item"> <a href="#add-vehicle" class="nav-link" data-page="page-add-vehicle"> <i class="bi bi-plus-circle-fill"></i> 添加新车 </a> </li>
+        <li class="nav-item"> <a href="#users" class="nav-link" data-page="page-users"> <i class="bi bi-people-fill"></i> 用户管理 </a> </li>
+        <li class="nav-item"> <a href="/index.html" class="nav-link"> <i class="bi bi-arrow-left-circle"></i> 返回客户主页 </a> </li>
+    </ul>
+    <hr>
+    <div id="sidebar-footer"> <div id="user-info" class="small mb-2">正在加载...</div> <button id="btn-logout" class="btn btn-outline-danger btn-sm w-100"><i class="bi bi-box-arrow-right"></i> 退出登录</button> </div>
+</div>
+
+<div id="content">
+    <div id="result-output" class="alert" style="display: none;" role="alert"></div>
+
+    <div id="page-dashboard" class="page-content active">
+        <h1 class="h3 border-bottom pb-2 mb-4">仪表盘概览</h1>
+        <div class="row g-4 mb-4">
+            <div class="col-xl-6"> <div class="card shadow-sm border-0 h-100"> <div class="card-body"> <h5 class="card-title text-center mb-3">车辆状态分布</h5> <div style="max-width: 350px; margin: auto;"> <canvas id="vehicleStatusChart"></canvas> </div> </div> </div> </div>
+            <div class="col-xl-6"> <div class="card shadow-sm border-0 h-100"> <div class="card-body"> <h5 class="card-title text-center mb-3">用户注册趋势</h5> <canvas id="userRegistrationChart"></canvas> </div> </div> </div>
+            <div class="col-xl-6 mt-4"> <div class="card shadow-sm border-0 h-100"> <div class="card-body"> <h5 class="card-title text-center mb-3">新增运营车辆趋势</h5> <canvas id="newVehicleChart"></canvas> </div> </div> </div>
+            <div class="col-xl-6 mt-4"> <div class="card shadow-sm border-0 h-100"> <div class="card-body"> <h5 class="card-title text-center mb-3">每日收入趋势</h5> <canvas id="dailyRevenueChart"></canvas> </div> </div> </div>
+        </div>
+        <h2 class="h4 border-bottom pb-2 mb-4">实时数据</h2>
+        <div class="row g-4">
+            <div class="col-md-6 col-xl-3"> <div class="card text-white bg-primary shadow-sm h-100"> <div class="card-body d-flex justify-content-between align-items-center stat-card"> <div> <div class="fs-1 fw-bold" id="stat-user-count">...</div> <div class="fs-5">注册用户</div> </div> <i class="bi bi-people-fill opacity-50"></i> </div> </div> </div>
+            <div class="col-md-6 col-xl-3"> <div class="card text-white bg-success shadow-sm h-100"> <div class="card-body d-flex justify-content-between align-items-center stat-card"> <div> <div class="fs-1 fw-bold" id="stat-vehicle-count">...</div> <div class="fs-5">运营车辆</div> </div> <i class="bi bi-truck opacity-50"></i> </div> </div> </div>
+            <div class="col-md-6 col-xl-3"> <div class="card text-dark bg-warning shadow-sm h-100"> <div class="card-body d-flex justify-content-between align-items-center stat-card"> <div> <div class="fs-1 fw-bold" id="stat-rented-count">...</div> <div class="fs-5">当前出租</div> </div> <i class="bi bi-key-fill opacity-50"></i> </div> </div> </div>
+            <div class="col-md-6 col-xl-3"> <div class="card text-white bg-info shadow-sm h-100"> <div class="card-body d-flex justify-content-between align-items-center stat-card"> <div> <div class="fs-1 fw-bold" id="stat-total-revenue">...</div> <div class="fs-5">累计总收入</div> </div> <i class="bi bi-currency-yen opacity-50"></i> </div> </div> </div>
+        </div>
+        <div class="mt-4"> <button id="btn-refresh-stats" class="btn btn-secondary"><i class="bi bi-arrow-clockwise"></i> 刷新所有数据</button> </div>
+    </div>
+
+    <div id="page-vehicles" class="page-content">
+        <h1 class="h3 border-bottom pb-2 mb-4 d-flex justify-content-between align-items-center"> <span><i class="bi bi-list-task"></i> 车辆总览</span> <button id="btn-get-all-vehicles" class="btn btn-primary btn-sm"><i class="bi bi-arrow-clockwise"></i> 刷新</button> </h1>
+        <div id="vehicle-list-admin" class="row g-3"> </div>
+    </div>
+
+    <div id="page-add-vehicle" class="page-content">
+        <h1 class="h3 border-bottom pb-2 mb-4"><i class="bi bi-plus-circle-fill"></i> 添加新车</h1>
+        <div class="card shadow-sm border-0" style="max-width: 800px;">
+            <div class="card-body p-4">
+                <form id="add-vehicle-form" class="row g-3">
+                    <div class="col-md-6"><label for="add-make" class="form-label">品牌</label><input type="text" class="form-control" id="add-make" placeholder="e.g. 丰田" required></div>
+                    <div class="col-md-6"><label for="add-model" class="form-label">型号</label><input type="text" class="form-control" id="add-model" placeholder="e.g. 凯美瑞" required></div>
+                    <div class="col-md-6"><label for="add-year" class="form-label">年份</label><input type="number" class="form-control" id="add-year" placeholder="e.g. 2023" required></div>
+                    <div class="col-md-6"><label for="add-plate" class="form-label">车牌号</label><input type="text" class="form-control" id="add-plate" placeholder="e.g. 沪A88888" required></div>
+                    <div class="col-md-6"><label for="add-category" class="form-label">类别</label><input type="text" class="form-control" id="add-category" placeholder="e.g. 经济型" required></div>
+                    <div class="col-md-6"><label for="add-rate" class="form-label">日租金</label><input type="number" class="form-control" id="add-rate" placeholder="e.g. 300" required></div>
+                    <div class="col-md-12"><label for="add-mileage" class="form-label">当前里程</label><input type="number" class="form-control" id="add-mileage" placeholder="e.g. 10000" required></div>
+                    <div class="col-md-12"><label for="add-imageUrl" class="form-label">图片 URL</label><input type="url" class="form-control" id="add-imageUrl" placeholder="http://example.com/image.jpg"></div>
+                    <div class="col-12 d-grid mt-4"><button type="submit" class="btn btn-success btn-lg"><i class="bi bi-check-circle"></i> 确认添加</button></div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div id="page-users" class="page-content">
+        <h1 class="h3 border-bottom pb-2 mb-4 d-flex justify-content-between align-items-center"> <span><i class="bi bi-people-fill"></i> 用户管理</span> <button id="btn-get-all-users" class="btn btn-info btn-sm"><i class="bi bi-arrow-clockwise"></i> 刷新</button> </h1>
+        <div class="card shadow-sm border-0"> <div class="card-body p-0"> <div class="table-responsive-sm"> <table class="table table-striped table-hover mb-0 align-middle"> <thead class="table-dark"> <tr> <th>ID</th> <th>用户名</th> <th>角色</th> <th>状态</th> <th style="min-width: 120px;">操作</th> </tr></thead> <tbody id="user-list-admin"></tbody> </table> </div> </div> </div>
+    </div>
+</div>
+
+<div class="modal fade" id="vehicleDetailModal" tabindex="-1" aria-labelledby="vehicleDetailModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white"> <h5 class="modal-title" id="vehicleDetailModalLabel"><i class="bi bi-info-circle-fill me-2"></i>车辆详细信息</h5> <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button> </div>
+            <div class="modal-body">
+                <div id="detail-image-container" class="text-center mb-3"></div>
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item d-flex justify-content-between"><strong>ID:</strong> <span id="detail-id"></span></li>
+                    <li class="list-group-item d-flex justify-content-between"><strong>品牌:</strong> <span id="detail-make"></span></li>
+                    <li class="list-group-item d-flex justify-content-between"><strong>型号:</strong> <span id="detail-model"></span></li>
+                    <li class="list-group-item d-flex justify-content-between"><strong>年份:</strong> <span id="detail-year"></span></li>
+                    <li class="list-group-item d-flex justify-content-between"><strong>车牌号:</strong> <span id="detail-plate"></span></li>
+                    <li class="list-group-item d-flex justify-content-between"><strong>类别:</strong> <span id="detail-category"></span></li>
+                    <li class="list-group-item d-flex justify-content-between"><strong>日租金:</strong> <span id="detail-rate"></span> 元/天</li>
+                    <li class="list-group-item d-flex justify-content-between"><strong>状态:</strong> <span id="detail-status" class="fw-bold"></span></li>
+                    <li class="list-group-item d-flex justify-content-between"><strong>当前里程:</strong> <span id="detail-mileage"></span> km</li>
+                    <li class="list-group-item d-flex justify-content-between"><strong>图片URL:</strong> <span id="detail-imageUrl"></span></li>
+                    <li class="list-group-item d-flex justify-content-between"><strong>创建日期:</strong> <span id="detail-created-at"></span></li>
+                    <li class="list-group-item d-flex justify-content-between"><strong>更新日期:</strong> <span id="detail-updated-at"></span></li>
+                </ul>
+            </div>
+            <div class="modal-footer"> <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button> </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- 全局变量和辅助函数 ---
+    let vehicleStatusChartInstance = null; let userRegistrationChartInstance = null; let newVehicleChartInstance = null; let dailyRevenueChartInstance = null; const output = document.getElementById('result-output'); const userInfo = document.getElementById('user-info'); let currentUser = null;
+    function showResult(message, isError = false) { output.textContent = message; output.className = isError ? 'alert alert-danger' : 'alert alert-success'; output.style.display = 'block'; window.scrollTo(0, 0); setTimeout(() => { output.style.display = 'none'; }, 3000); }
+    async function handleResponse(response) { const text = await response.text(); if (response.ok) { return text ? JSON.parse(text) : {}; } else { throw (text || "发生未知服务器错误"); } }
+    // --- 核心：页面加载、鉴权、导航 ---
+    document.addEventListener('DOMContentLoaded', () => {
+        const userData = localStorage.getItem('currentUser'); if (!userData) { alert('请先登录！'); window.location.href = '/login.html'; return; } currentUser = JSON.parse(userData); if (currentUser.role !== 'ADMIN') { alert('权限不足！'); window.location.href = '/index.html'; return; } userInfo.textContent = `管理员: ${currentUser.fullName}`; document.getElementById('btn-logout').addEventListener('click', () => { localStorage.removeItem('currentUser'); window.location.href = '/login.html'; });
+        setupNavigation(); bindPageEvents(); loadDashboardPage();
+    });
+    function setupNavigation() { const navLinks = document.querySelectorAll('#sidebar .nav-link'); const pages = document.querySelectorAll('.page-content'); navLinks.forEach(link => { link.addEventListener('click', (e) => { if (link.getAttribute('href') !== '/index.html') { e.preventDefault(); } const pageId = link.getAttribute('data-page'); if (!pageId) return; pages.forEach(page => page.classList.toggle('active', page.id === pageId)); navLinks.forEach(nav => nav.classList.remove('active')); link.classList.add('active'); if (pageId === 'page-dashboard') loadDashboardPage(); else if (pageId === 'page-vehicles') loadVehiclesPage(); else if (pageId === 'page-users') loadUsersPage(); }); }); }
+    function bindPageEvents() { document.getElementById('btn-refresh-stats').addEventListener('click', loadDashboardPage); document.getElementById('btn-get-all-vehicles').addEventListener('click', loadVehiclesPage); document.getElementById('add-vehicle-form').addEventListener('submit', addVehicle); document.getElementById('btn-get-all-users').addEventListener('click', loadUsersPage); }
+    // --- 页面一: 仪表盘 ---
+    function loadDashboardPage() {
+        showResult("正在加载统计数据...", false); Promise.all([ fetch('/api/users').then(handleResponse), fetch('/api/vehicles').then(handleResponse), fetch('/api/rentals/revenue').then(handleResponse), fetch('/api/users/daily-registrations').then(handleResponse), fetch('/api/vehicles/daily-new-operational').then(handleResponse), fetch('/api/rentals/daily-revenue').then(handleResponse) ]).then(([users, vehicles, revenueData, dailyUsers, dailyNewVehicles, dailyRevenue]) => { const userCount = users.length; const operationalVehicleCount = vehicles.filter(v => v.status !== 'RETIRED').length; const rentedCount = vehicles.filter(v => v.status === 'RENTED').length; const totalRevenue = revenueData.totalRevenue; document.getElementById('stat-user-count').textContent = userCount; document.getElementById('stat-vehicle-count').textContent = operationalVehicleCount; document.getElementById('stat-rented-count').textContent = rentedCount; document.getElementById('stat-total-revenue').textContent = `¥ ${totalRevenue.toFixed(2)}`; showResult("统计数据加载完成。", false); renderVehicleStatusChart(vehicles); renderUserRegistrationChart(dailyUsers); renderNewVehicleChart(dailyNewVehicles); renderDailyRevenueChart(dailyRevenue); }).catch(error => { showResult(`加载统计数据失败: ${error}`, true); document.getElementById('stat-user-count').textContent = 'N/A'; document.getElementById('stat-vehicle-count').textContent = 'N/A'; document.getElementById('stat-rented-count').textContent = 'N/A'; document.getElementById('stat-total-revenue').textContent = 'N/A'; if (vehicleStatusChartInstance) vehicleStatusChartInstance.destroy(); if (userRegistrationChartInstance) userRegistrationChartInstance.destroy(); if (newVehicleChartInstance) newVehicleChartInstance.destroy(); if (dailyRevenueChartInstance) dailyRevenueChartInstance.destroy(); });
+    }
+    function renderVehicleStatusChart(vehicles) { const ctx = document.getElementById('vehicleStatusChart').getContext('2d'); const statusCounts = vehicles.reduce((counts, v) => { counts[v.status] = (counts[v.status] || 0) + 1; return counts; }, {}); const labels = Object.keys(statusCounts); const data = Object.values(statusCounts); const bgColors = labels.map(l => (l === 'AVAILABLE' ? 'rgba(25, 135, 84, 0.8)' : l === 'RENTED' ? 'rgba(255, 193, 7, 0.8)' : l === 'RETIRED' ? 'rgba(108, 117, 125, 0.8)' : 'rgba(0,0,0,0.1)')); if (vehicleStatusChartInstance) vehicleStatusChartInstance.destroy(); vehicleStatusChartInstance = new Chart(ctx, { type: 'doughnut', data: { labels, datasets: [{ label: '数量', data, backgroundColor: bgColors, borderColor: '#fff', borderWidth: 2 }] }, options: { responsive: true, plugins: { legend: { position: 'bottom' } } } }); }
+    function renderLineChart(canvasId, chartInstance, dataArray, labelKey, dataKey, chartLabel, borderColor, bgColor) { const ctx = document.getElementById(canvasId).getContext('2d'); const labels = dataArray.map(d => d[labelKey]); const data = dataArray.map(d => d[dataKey]); if (chartInstance) { chartInstance.destroy(); } return new Chart(ctx, { type: 'line', data: { labels, datasets: [{ label: chartLabel, data, borderColor, backgroundColor: bgColor, tension: 0.3, fill: true }] }, options: { responsive: true, scales: { y: { beginAtZero: true, title: { display: true, text: chartLabel.split(' ')[0] } } }, plugins: { legend: { display: false } } } }); }
+    function renderUserRegistrationChart(data) { userRegistrationChartInstance = renderLineChart('userRegistrationChart', userRegistrationChartInstance, data, 'date', 'count', '每日注册用户', 'rgba(13, 110, 253, 0.8)', 'rgba(13, 110, 253, 0.2)'); }
+    function renderNewVehicleChart(data) { newVehicleChartInstance = renderLineChart('newVehicleChart', newVehicleChartInstance, data, 'date', 'count', '每日新增车辆', 'rgba(25, 135, 84, 0.8)', 'rgba(25, 135, 84, 0.2)'); }
+    function renderDailyRevenueChart(data) { dailyRevenueChartInstance = renderLineChart('dailyRevenueChart', dailyRevenueChartInstance, data, 'date', 'revenue', '每日收入 (元)', 'rgba(13, 202, 240, 0.8)', 'rgba(13, 202, 240, 0.2)'); }
+    // --- 页面二: 车辆总览 ---
+    function loadVehiclesPage() { const adminVehicleList = document.getElementById('vehicle-list-admin'); fetch('/api/vehicles').then(handleResponse).then(vehicles => { adminVehicleList.innerHTML = ''; if (vehicles.length === 0) { adminVehicleList.innerHTML = '<p class="text-muted col-12">数据库中没有任何车辆。</p>'; return; } vehicles.forEach(v => { let statusBadge = ''; if (v.status === 'AVAILABLE') statusBadge = '<span class="badge bg-success">可用</span>'; else if (v.status === 'RENTED') statusBadge = '<span class="badge bg-warning text-dark">已租用</span>'; else if (v.status === 'RETIRED') statusBadge = '<span class="badge bg-secondary">已报废</span>'; const vehicleJsonString = JSON.stringify(v).replace(/'/g, "&apos;").replace(/"/g, "&quot;"); const cardHtml = `<div class="col-md-12 col-lg-6"> <div class="card shadow-sm border-0 h-100 d-flex flex-column"> <img src="${v.imageUrl || 'https://via.placeholder.com/400x200.png?text=No+Image'}" class="card-img-top" alt="${v.make} ${v.model}"> <div class="card-body"> <div class="d-flex justify-content-between align-items-start"> <h5 class="card-title text-primary mb-1">${v.make} ${v.model} (ID: ${v.id})</h5> ${statusBadge} </div> <p class="card-text text-muted small mb-2"><i class="bi bi-card-heading"></i> ${v.licensePlate}</p> <div class="mt-auto d-flex gap-1"> <button class="btn btn-outline-secondary btn-sm btn-return" data-vehicle-id="${v.id}" ${v.status !== 'RENTED' ? 'disabled' : ''}> <i class="bi bi-arrow-return-left"></i> 还车 </button> <button class="btn btn-outline-danger btn-sm btn-delete" data-vehicle-id="${v.id}" ${v.status === 'RENTED' || v.status === 'RETIRED' ? 'disabled' : ''}> <i class="bi bi-trash-fill"></i> 报废 </button> <button class="btn btn-outline-info btn-sm btn-details" data-bs-toggle="modal" data-bs-target="#vehicleDetailModal" data-vehicle='${vehicleJsonString}'> <i class="bi bi-info-circle-fill"></i> 详情 </button> </div> </div> </div> </div>`; adminVehicleList.insertAdjacentHTML('beforeend', cardHtml); }); document.querySelectorAll('.btn-return').forEach(b => b.onclick = (e) => returnVehicle(e.target.dataset.vehicleId || e.target.closest('button').dataset.vehicleId)); document.querySelectorAll('.btn-delete').forEach(b => b.onclick = (e) => deleteVehicle(e.target.dataset.vehicleId || e.target.closest('button').dataset.vehicleId)); }).catch(error => adminVehicleList.innerHTML = `<p class="alert alert-danger">加载车辆失败: ${error}</p>`); }
+    // --- 页面三: 添加新车 ---
+    function addVehicle(event) { event.preventDefault(); const vehicle = { make: document.getElementById('add-make').value, model: document.getElementById('add-model').value, year: document.getElementById('add-year').value, licensePlate: document.getElementById('add-plate').value, category: document.getElementById('add-category').value, dailyRate: document.getElementById('add-rate').value, currentMileage: document.getElementById('add-mileage').value, imageUrl: document.getElementById('add-imageUrl').value }; fetch('/api/vehicles', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(vehicle) }).then(handleResponse).then(data => { showResult('添加成功！车辆 ID: ' + data.id, false); document.getElementById('add-vehicle-form').reset(); document.querySelector('[data-page="page-vehicles"]').click(); }).catch(error => showResult('添加失败: ' + error, true)); }
+    // --- 车辆操作 (还车、报废) ---
+    function returnVehicle(vehicleId) { fetch(`/api/rentals/return?vehicleId=${vehicleId}`, { method: 'POST' }).then(handleResponse).then(data => { showResult(`车辆 ${vehicleId} 还车成功。费用: ${data.totalCost}`, false); loadVehiclesPage(); loadDashboardPage(); }).catch(error => showResult(`还车失败: ${error}`, true)); }
+    function deleteVehicle(vehicleId) { if (!confirm(`你确定要报废车辆 ID: ${vehicleId} 吗？`)) return; fetch(`/api/vehicles/${vehicleId}`, { method: 'DELETE' }).then(handleResponse).then(data => { showResult(`车辆 ${vehicleId} 报废成功。`, false); loadVehiclesPage(); loadDashboardPage(); }).catch(error => showResult(`报废失败: ${error}`, true)); }
+    // --- 页面四: 用户管理 ---
+    function loadUsersPage() { const userListBody = document.getElementById('user-list-admin'); fetch('/api/users').then(handleResponse).then(users => { userListBody.innerHTML = ''; users.forEach(user => { const isCurrentUser = (user.id === currentUser.id); const rowHtml = `<tr> <td>${user.id}</td> <td>${user.username}</td> <td> <select class="form-select form-select-sm user-role-select" data-user-id="${user.id}" ${isCurrentUser ? 'disabled' : ''}> <option value="CUSTOMER" ${user.role === 'CUSTOMER' ? 'selected' : ''}>CUSTOMER</option> <option value="ADMIN" ${user.role === 'ADMIN' ? 'selected' : ''}>ADMIN</option> </select> </td> <td><span class="badge ${user.status === 'ACTIVE' ? 'bg-success' : 'bg-danger'}">${user.status}</span></td> <td> <button class="btn ${user.status === 'ACTIVE' ? 'btn-warning' : 'btn-success'} btn-sm user-status-toggle" data-user-id="${user.id}" data-new-status="${user.status === 'ACTIVE' ? 'DISABLED' : 'ACTIVE'}" ${isCurrentUser ? 'disabled' : ''}> ${user.status === 'ACTIVE' ? '禁用' : '激活'} </button> </td> </tr>`; userListBody.insertAdjacentHTML('beforeend', rowHtml); }); bindUserActionButtons(); }).catch(error => { userListBody.innerHTML = `<tr><td colspan="5" class="text-danger">加载用户失败: ${error}</td></tr>`; }); }
+    function bindUserActionButtons() { document.querySelectorAll('.user-role-select').forEach(select => { select.onchange = (e) => { const userId = e.target.dataset.userId; const newRole = e.target.value; if (!confirm(`确认将用户 ${userId} 角色改为 ${newRole}?`)) { e.target.value = (newRole === 'ADMIN' ? 'CUSTOMER' : 'ADMIN'); return; } updateUserRole(userId, newRole); }; }); document.querySelectorAll('.user-status-toggle').forEach(button => { button.onclick = (e) => { const userId = e.target.dataset.userId; const newStatus = e.target.dataset.newStatus; if (!confirm(`确认将用户 ${userId} 状态改为 ${newStatus}?`)) return; updateUserStatus(userId, newStatus); }; }); }
+    function updateUserRole(userId, role) { fetch(`/api/users/${userId}/role`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: role }) }).then(handleResponse).then(data => { showResult(`用户 ${userId} 角色更新为 ${data.role}`, false); loadUsersPage(); }).catch(error => showResult('角色更新失败: ' + error, true)); }
+    function updateUserStatus(userId, status) { fetch(`/api/users/${userId}/status`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: status }) }).then(handleResponse).then(data => { showResult(`用户 ${userId} 状态更新为 ${data.status}`, false); loadUsersPage(); loadDashboardPage(); }).catch(error => showResult('状态更新失败: ' + error, true)); }
+    // --- 车辆详情 Modal 逻辑 ---
+    const vehicleDetailModal = document.getElementById('vehicleDetailModal');
+    vehicleDetailModal.addEventListener('show.bs.modal', function (event) {
+        const button = event.relatedTarget; const vehicleJson = button.getAttribute('data-vehicle'); const vehicle = JSON.parse(vehicleJson.replace(/&quot;/g, '"').replace(/&apos;/g, "'")); // 处理转义
+        const imgContainer = document.getElementById('detail-image-container'); imgContainer.innerHTML = vehicle.imageUrl ? `<img src="${vehicle.imageUrl}" class="img-fluid rounded mb-3" alt="Vehicle Image" style="display: block; margin: auto;">` : '<p class="text-muted text-center mb-3">无可用图片</p>';
+        document.getElementById('detail-id').textContent = vehicle.id; document.getElementById('detail-make').textContent = vehicle.make; document.getElementById('detail-model').textContent = vehicle.model; document.getElementById('detail-year').textContent = vehicle.year; document.getElementById('detail-plate').textContent = vehicle.licensePlate; document.getElementById('detail-category').textContent = vehicle.category; document.getElementById('detail-rate').textContent = vehicle.dailyRate; document.getElementById('detail-mileage').textContent = vehicle.currentMileage; document.getElementById('detail-imageUrl').textContent = vehicle.imageUrl || '无'; document.getElementById('detail-created-at').textContent = vehicle.createdAt ? new Date(vehicle.createdAt).toLocaleString() : 'N/A'; document.getElementById('detail-updated-at').textContent = vehicle.updatedAt ? new Date(vehicle.updatedAt).toLocaleString() : 'N/A';
+        const statusSpan = document.getElementById('detail-status'); statusSpan.textContent = vehicle.status; statusSpan.className = 'fw-bold'; if (vehicle.status === 'AVAILABLE') statusSpan.classList.add('text-success'); else if (vehicle.status === 'RENTED') statusSpan.classList.add('text-warning'); else if (vehicle.status === 'RETIRED') statusSpan.classList.add('text-secondary');
+    });
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
